@@ -568,6 +568,28 @@ html[data-reading-adjusted] .reader .hint-panel{font-size:calc(17px*var(--read-s
 @media(max-width:1100px){:root{--read-paper-x:32px;--read-paper-top:32px;--read-paper-bottom:36px}}
 @media(max-width:760px){:root{--read-body-size:17.5px;--read-date-size:20px;--read-table-size:15px;--read-note-size:13px;--read-word-size:18px;--read-intro-heading:25px;--read-paper-x:19px;--read-paper-top:25px;--read-paper-bottom:30px}.reading-controls{margin-bottom:7px}html[data-reading-adjusted] .reader .paper .story-line.cipher-times{font-size:calc(12px*var(--read-scale))}html[data-reading-adjusted] .reader .paper .story-line.cipher-word{font-size:calc(21px*var(--read-scale))}html[data-reading-adjusted] .reader .story-line.gap{margin-top:calc(16px*var(--read-compact))}html[data-reading-adjusted] .reader .intro-paper{padding:calc(28px*var(--read-compact)) calc(20px*var(--read-compact)) calc(21px*var(--read-compact))}html[data-reading-adjusted] .reader .intro-rules strong{font-size:calc(19px*var(--read-scale))}html[data-reading-adjusted] .reader .intro-rules ul{font-size:calc(17px*var(--read-scale))}html[data-reading-adjusted] .reader .story-table th,html[data-reading-adjusted] .reader .story-table td{padding:calc(8px*var(--read-compact)) calc(6px*var(--read-compact))}html[data-reading-adjusted] .reader .word-list-seven span{font-size:calc(clamp(11.5px,3.45vw,16px)*var(--read-scale))}html[data-reading-adjusted] .reader .memo-clues,html[data-reading-adjusted] .reader .memo-directions,html[data-reading-adjusted] .reader .note-entries p{font-size:calc(16.5px*var(--read-scale))}html[data-reading-adjusted] .reader .paper .diagram-captions{font-size:calc(13px*var(--read-scale))}html[data-reading-adjusted] .reader .answer-panel{padding:calc(18px*var(--read-compact)) calc(15px*var(--read-compact))}html[data-reading-adjusted] .reader .answer-field input{font-size:max(16px,calc(18px*var(--read-scale)))}html[data-reading-adjusted] .reader .answer-field label{font-size:calc(15px*var(--read-scale))}}
 
+
+.pick-field{padding:14px 0 15px;border-bottom:1px solid #435044;gap:8px}
+.pick-field:last-child{border-bottom:0}
+.pick-field>label{font-weight:650;color:#e6e9db}
+.pick-body{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pick-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#b7c4b4;font-size:13px}
+.pick-slots{display:grid;grid-template-columns:repeat(var(--pick-cols),minmax(0,1fr));gap:6px}
+.pick-slot{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pick-index{text-align:center;color:#aebcab;font-size:12px;white-space:nowrap}
+.pick-token,.pick-option{font:inherit;min-height:42px;border:1px solid #596a5b;border-radius:5px;background:#19231c;color:#e3e9dc;padding:8px 10px;font-size:14px;line-height:1.25;cursor:pointer;overflow-wrap:anywhere}
+.pick-token{border-style:dashed;color:#849482;background:#151d17;min-width:0;padding:8px 4px}
+.pick-token.filled,.pick-option.selected{background:#324638;color:#f0f4e6;border:1px solid #a4bea0}
+.pick-token.filled:hover,.pick-option:hover:not(:disabled){background:#415846}
+.pick-options{display:flex;flex-wrap:wrap;gap:7px;align-items:stretch}
+.pick-option{min-width:43px}
+.pick-option:disabled{opacity:.36;cursor:default}
+.pick-token:disabled{cursor:default;opacity:.7}
+.pick-tools{display:flex;justify-content:flex-end;gap:14px}
+.pick-tools button{padding:3px 2px;background:none;border:0;font:inherit;font-size:12px;color:#bdcdb7;cursor:pointer}
+.pick-tools button:disabled{opacity:.35;cursor:default}
+@media(max-width:600px){.pick-slots{grid-template-columns:repeat(var(--pick-mobile-cols),minmax(0,1fr))}.pick-option{font-size:14px;min-height:44px}.pick-field{padding:10px 0}.pick-token{min-height:42px}}
+
 </style></head>
 <body><header class="topbar"><div class="top-inner"><button class="brand" id="brand" aria-label="일기 아카이브 홈"><span class="monogram">D<span></span></span><span>DIARY<span class="brand-sub">THE ARCHIVE</span></span></button><nav><button id="homeNav" class="nav-link active">홈</button><button id="shelfNav" class="nav-link">보관함</button><button id="continueNav" class="nav-link">이어 읽기</button><button id="progressNav" class="nav-link">내 기록</button></nav><div class="top-count"><span class="status-light"></span><span id="topCount">0 / 0</span><span class="top-count-label">해결</span></div></div></header>
 <main id="app" tabindex="-1"></main>
@@ -653,7 +675,7 @@ function registerWrong(q,review){if(review){if(currentQuestion===q&&isReviewing(
 function updatePenaltyUI(){
  const q=currentQuestion;if(!q)return;const review=isReviewing(),left=review?0:remainingPenalty(q),waiting=left>0,pending=pendingAttempts.has(q.id);
  const notice=$('#penaltyNotice');if(notice&&!review){notice.textContent=penaltyText(q);notice.classList.toggle('waiting',waiting);}
- const submit=document.querySelector('#answerForm [type=submit]');if(submit){submit.disabled=waiting||pending;submit.textContent=waiting?'대기 중':pending?'확인 중':'정답 확인';}
+ const submit=document.querySelector('#answerForm [type=submit]');if(submit){submit.disabled=waiting||pending||!pickerIsReady(q);submit.textContent=waiting?'대기 중':pending?'확인 중':'정답 확인';}
  const frame=$('#labFrame');if(frame?.contentWindow)try{frame.contentWindow.postMessage({type:'diary-penalty',remaining:Math.ceil(left/1000),pending},'*')}catch{}
 }
 readPenalties();
@@ -777,10 +799,85 @@ function paper(pages,label){return `<article class="paper" aria-label="${e(label
 
 function renderIntro(b){currentBook=b;currentQuestion=null;currentIndex=-1;navActive('');app.innerHTML=`<div class="reader" style="${theme(b)}"><div class="mobile-toc"><span>일기 ${b.id} · ${e(b.title)}</span><button data-action="toc">목차 열기</button></div>${sidebar(b,-1)}<div class="reader-main">${readingControls()}<div class="reader-head"><div><div class="eyebrow">VOL. ${String(b.id).padStart(2,'0')} · ${e(b.dates)}</div><h1>${e(b.title)}</h1></div><div class="difficulty">${avgIcon(b.average)}</div></div><article class="paper"><div class="paper-top"><strong>일기장 안내</strong><span>${e(b.dates)}</span></div><div class="intro-paper"><h2>${e(b.subtitle)}</h2>${b.intro.map(x=>'<p>'+e(x)+'</p>').join('')}<div class="intro-rules"><strong>열람 방식</strong><ul><li>정답을 확인하면 다음 기록이 열립니다.</li><li>이전에 열린 기록은 언제든 다시 읽을 수 있습니다.</li><li>막히면 두 단계의 힌트를 사용할 수 있습니다.</li><li>그림이나 도표를 누르면 확대할 수 있습니다.</li><li>풀이 진행 상황은 이 브라우저에 자동 저장됩니다.</li></ul></div></div><div class="intro-action"><button class="button primary" data-chapter="${firstOpen(b)}">${count(b)?'이어 읽기':'첫 기록 열기'}</button></div></article>${b.prologue.length?'<div class="reveal">'+paper(b.prologue,'PROLOGUE')+'</div>':''}</div></div>`}
 function mirrorTool(){let cells=new Set([0,6,7,8,11,12,15,17,18,19,23,26,27,28,33,35]);let k=0;return `<div class="mirror-tool"><p>색칠된 거울을 눌러 방향을 바꾸세요. 한 번 더 누르면 반대쪽으로 기울어집니다. (1 = ↗, 2 = ↘)</p><div class="mirror-board">${Array.from({length:36},(_,i)=>cells.has(i)?`<button type="button" class="mirror-cell" data-mirror="${k}" aria-label="거울 ${k+1}">${['·','↗','↘'][mirrorState[k++]||0]}</button>`:'<div class="mirror-cell void"></div>').join('')}</div></div>`}
-function fieldHtml(f,i,d){return `<div class="answer-field ${f.placeholder.length>31?'wide':''}"><label for="field${i}">${e(f.label)}</label><input id="field${i}" name="field${i}" type="text" autocomplete="off" spellcheck="false" placeholder="${e(f.placeholder)}" value="${e(d[i]||'')}" required></div>`}
+
+const LR=n=>Array.from({length:n},(_,i)=>String.fromCharCode(65+i));
+const NR=n=>Array.from({length:n},(_,i)=>String(i+1));
+const ord=(options,count=null,repeat=false,labels=null)=>({options,count,repeat,labels,mode:'order'});
+const sel=(options,count=null)=>({options,count,repeat:false,mode:'set'});
+const single=options=>({options,count:1,repeat:false,mode:'one'});
+const tv=['참','거짓'];
+const answerPickers={
+ '0-4':[single(LR(4))],
+ '0-6':[ord(NR(5),5,false,['★','○','△','□','◇']),ord(LR(6),6),ord(NR(3),3)],
+ '1-1':[ord(['유진','태오','민서','준호'],4),ord(['따뜻한 차','우유','커피','주스'],4),ord(['샌드위치','도넛','쿠키','케이크'],4),ord(['10','15','20','25'],4)],
+ '1-2':[ord(LR(5),5)],
+ '1-4':[sel(NR(4))],
+ '1-5':[ord(['참말쟁이','거짓말쟁이','중립','변덕쟁이'],4,false,['유진','태오','민서','준호']),ord(tv,8,true,['유진 ①','유진 ②','태오 ①','태오 ②','민서 ①','민서 ②','준호 ①','준호 ②']),single(LR(4))],
+ '2-2':[ord(LR(4),6,true)],
+ '2-4':[single(LR(4))],
+ '2-5':[sel(NR(8),2),ord(tv,6,true)],
+ '3-1':[sel([['1','음악'],['2','고화질'],['3','세로형'],['4','자막'],['5','1분 이상']],3)],
+ '3-2':[ord(['도현','채린','나은'],8,true)],
+ '4-1':[ord(LR(4),null,true)],
+ '4-6':[ord(NR(6),8,true,['A · 1','A · 2','A · 3','A · 4','B · 1','B · 2','B · 3','B · 4'])],
+ '5-1':[null,ord(NR(7),7)],
+ '5-2':[null,ord(LR(9),null,true)],
+ '5-3':[sel(NR(12),4)],
+ '6-4':[ord(LR(8),8)]
+};
+const pv=o=>Array.isArray(o)?o[0]:o;
+const pl=o=>Array.isArray(o)?o[1]:o;
+function pickParse(f,c,v){
+ if(!v)return [];
+ let opts=c.options.map(pv),text=String(v).trim(),parts=text.split(/\s+/);
+ if(parts.every(x=>opts.includes(x)))return parts;
+ if(f.kind==='numlist'){let a=text.match(/\d+/g)||[];return a.every(x=>opts.includes(x))?a:[]}
+ let input=norm(text,f.kind),out=[];
+ let tokens=opts.map(x=>[x,norm(x,f.kind)]).sort((a,b)=>b[1].length-a[1].length);
+ if(opts.includes('따뜻한 차'))tokens.push(['따뜻한 차','차']);
+ while(input){let m=tokens.find(x=>x[1]&&input.startsWith(x[1]));if(!m)return [];out.push(m[0]);input=input.slice(m[1].length)}
+ return out;
+}
+function cleanPick(c,values){
+ let out=values.filter(x=>c.options.some(o=>pv(o)===x));
+ if(!c.repeat)out=[...new Set(out)];
+ if(c.mode==='set')out.sort((a,b)=>c.options.findIndex(o=>pv(o)===a)-c.options.findIndex(o=>pv(o)===b));
+ return c.count===null?out:out.slice(0,c.count);
+}
+function pickerBody(c,values){
+ const n=values.length,limit=c.count!==null&&n>=c.count,slots=c.count===null?n:c.count;
+ const help=c.mode==='one'?'하나를 선택하세요.':c.mode==='set'?'항목을 눌러 선택하거나 해제하세요.':'순서대로 선택하세요.';
+ const slotHtml=c.mode==='order'?`<div class="pick-slots" style="--pick-cols:${c.count===8?4:Math.min(7,Math.max(3,slots))};--pick-mobile-cols:${Math.min(4,Math.max(3,slots))}">${Array.from({length:slots},(_,j)=>{let label=c.labels?.[j]||String(j+1),v=values[j],o=c.options.find(x=>pv(x)===v);return `<div class="pick-slot"><span class="pick-index">${e(label)}</span><button type="button" class="pick-token ${v?'filled':''}" ${v?'data-pick-remove="'+j+'"':'disabled'} aria-label="${e(v?label+' '+pl(o)+' 제거':label+' 미선택')}">${v?e(pl(o)):'—'}</button></div>`}).join('')}</div>`:'';
+ return `<div class="pick-meta"><span>${help}</span>${c.count!==null&&c.mode!=='one'?'<span>'+n+' / '+c.count+'</span>':''}</div>${slotHtml}<div class="pick-options">${c.options.map((o,j)=>{const active=values.includes(pv(o)),toggle=c.mode!=='order',disabled=c.mode==='order'?limit||(!c.repeat&&active):c.mode==='set'&&limit&&!active;return `<button type="button" class="pick-option ${active&&toggle?'selected':''}" data-pick-option="${j}" ${toggle?'aria-pressed="'+active+'"':''} ${disabled?'disabled':''}>${e(pl(o))}</button>`}).join('')}</div>${c.mode==='one'?'':`<div class="pick-tools">${c.mode==='order'?`<button type="button" data-pick-back ${n?'':'disabled'}>하나 취소</button>`:''}<button type="button" data-pick-clear ${n?'':'disabled'}>비우기</button></div>`}`;
+}
+function pickerHtml(f,i,d,c){
+ let values=cleanPick(c,pickParse(f,c,d[i]||''));
+ return `<div class="answer-field wide pick-field" data-picker-field="${i}" data-values="${e(JSON.stringify(values))}" role="group" aria-labelledby="pick-label-${i}"><label id="pick-label-${i}">${e(f.label)}</label><input type="hidden" id="field${i}" name="field${i}" value="${e(values.join(' '))}"><div class="pick-body">${pickerBody(c,values)}</div></div>`;
+}
+function pickerIsReady(q){
+ return (answerPickers[q.id]||[]).every((c,i)=>{if(!c)return true;const field=document.querySelector('[data-picker-field="'+i+'"]');if(!field)return true;const n=JSON.parse(field.dataset.values).length;return c.count===null?n>0:n===c.count});
+}
+function pickClick(el){
+ const field=el.closest('[data-picker-field]'),q=currentQuestion;if(!field||!q)return false;
+ if(!el.hasAttribute('data-pick-option')&&!el.hasAttribute('data-pick-remove')&&!el.hasAttribute('data-pick-back')&&!el.hasAttribute('data-pick-clear'))return false;
+ const i=Number(field.dataset.pickerField),c=answerPickers[q.id]?.[i];if(!c)return false;
+ let values=JSON.parse(field.dataset.values);
+ if(el.hasAttribute('data-pick-option')){
+  const v=pv(c.options[Number(el.dataset.pickOption)]);
+  if(c.mode==='one')values=[v];
+  else if(c.mode==='set'&&values.includes(v))values=values.filter(x=>x!==v);
+  else if((c.repeat||!values.includes(v))&&(c.count===null||values.length<c.count))values.push(v);
+ }else if(el.hasAttribute('data-pick-remove'))values.splice(Number(el.dataset.pickRemove),1);
+ else if(el.hasAttribute('data-pick-back'))values.pop();
+ else values=[];
+ values=cleanPick(c,values);field.dataset.values=JSON.stringify(values);$('#field'+i).value=values.join(' ');
+ field.querySelector('.pick-body').innerHTML=pickerBody(c,values);
+ recordDraft(q,formValues(q));feedback('');updatePenaltyUI();return true;
+}
+function fieldHtml(f,i,d,q){const c=answerPickers[q.id]?.[i];if(c)return pickerHtml(f,i,d,c);return `<div class="answer-field ${f.placeholder.length>31?'wide':''}"><label for="field${i}">${e(f.label)}</label><input id="field${i}" name="field${i}" type="text" autocomplete="off" spellcheck="false" placeholder="${e(f.placeholder)}" value="${e(d[i]||'')}" required></div>`}
 function labMarkup(q,a){return a.lab?`<section class="lab-launch"><div class="lab-mark">L</div><div class="lab-description"><strong>DIARY LAB</strong><small>이 기록의 실습 도구에서 직접 해결 과정을 만들어 보세요.</small></div><button class="button secondary" data-action="lab">${labOpen?'실습 도구 닫기':'실습 도구 열기'}</button></section><div id="labHost">${labOpen?`<div class="lab-panel"><div class="lab-top"><span>실습 도구 · 현재 문제</span><button data-action="lab">닫기</button></div><iframe id="labFrame" title="현재 기록 실습 도구" srcdoc="${e(labSource(q.id))}" loading="lazy"></iframe></div>`:''}</div>`:''}
 function hintHtml(q){let n=save.hints[q.id]||0;if(!n)return'';let a=A[q.id];return `<div class="hint-panel">${a.hints.slice(0,n).map((h,i)=>`<p><strong>힌트 ${i+1}</strong>${e(h)}</p>`).join('')}${n<a.hints.length?'<button type="button" data-action="hint">다음 힌트 열기</button>':''}</div>`}
-function answerPanel(q,review=false){let a=A[q.id];let d=(review?reviewDrafts:save.drafts)[q.id]||[];return `<section class="answer-panel" id="answerPanel"><div class="panel-title"><h2>${review?'답안 제출':'기록 잠금 해제'}</h2><span>QUESTION ${e(q.number)} · ${e(q.type)}</span></div>${review?'':penaltyMarkup(q)}${labMarkup(q,a)}${a.mirror?mirrorTool():''}${a.note?'<p class="lab-description"><small>'+e(a.note)+'</small></p>':''}<form id="answerForm" autocomplete="off">${a.fields.length?`<div class="answer-grid">${a.fields.map((f,i)=>fieldHtml(f,i,d)).join('')}</div>`:`<p style="color:#bbcab6;font-size:14px;margin:0">최소 횟수뿐 아니라 조작 과정도 필요합니다. 실습 도구에서 답안을 만든 후 검증하세요.</p>`}<div class="answer-actions">${review?'':`<button type="button" class="button secondary" data-action="hint">${save.hints[q.id]?'다음 힌트':'힌트 보기'}</button>`}${a.fields.length?'<button class="button primary" type="submit">정답 확인</button>':''}</div><div id="feedback" class="feedback" role="status" aria-live="polite"></div></form>${review?'':`<div id="hintHost">${hintHtml(q)}</div>`}</section>`}
+function answerPanel(q,review=false){let a=A[q.id];let d=(review?reviewDrafts:save.drafts)[q.id]||[];return `<section class="answer-panel" id="answerPanel"><div class="panel-title"><h2>${review?'답안 제출':'기록 잠금 해제'}</h2><span>QUESTION ${e(q.number)} · ${e(q.type)}</span></div>${review?'':penaltyMarkup(q)}${labMarkup(q,a)}${a.mirror?mirrorTool():''}${a.note?'<p class="lab-description"><small>'+e(a.note)+'</small></p>':''}<form id="answerForm" autocomplete="off">${a.fields.length?`<div class="answer-grid">${a.fields.map((f,i)=>fieldHtml(f,i,d,q)).join('')}</div>`:`<p style="color:#bbcab6;font-size:14px;margin:0">최소 횟수뿐 아니라 조작 과정도 필요합니다. 실습 도구에서 답안을 만든 후 검증하세요.</p>`}<div class="answer-actions">${review?'':`<button type="button" class="button secondary" data-action="hint">${save.hints[q.id]?'다음 힌트':'힌트 보기'}</button>`}${a.fields.length?'<button class="button primary" type="submit">정답 확인</button>':''}</div><div id="feedback" class="feedback" role="status" aria-live="polite"></div></form>${review?'':`<div id="hintHost">${hintHtml(q)}</div>`}</section>`}
 function savedAnswer(q){let s=save.solved[q.id];if(!s?.answer)return'';return `<section class="answer-panel"><div class="panel-title"><h2>제출한 답안</h2><span class="done-stamp">UNLOCKED</span></div><div style="color:#e1e4d3;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px">${e(s.answer)}</div><div class="answer-actions"><button class="button secondary" data-action="copy-answer">답안 복사</button>${A[q.id].lab?'<button class="button secondary" data-action="lab">실습 도구 다시 열기</button>':''}</div>${A[q.id].lab?'<div id="labHost"></div>':''}</section>`}
 function renderQuestion(b,i){let q=b.questions[i];currentBook=b;currentQuestion=q;currentIndex=i;save.last='#book/'+b.id+'/'+i;persist();navActive('');let a=A[q.id];if(a.mirror&&mirrorState.length===0){let draft=(save.drafts[q.id]||[])[0]||'';if(/^[012]{16}$/.test(draft))mirrorState=[...draft].map(Number)}let next=b.questions[i+1];let end=i===b.questions.length-1;let completed=solved(q);app.innerHTML=`<div class="reader" style="${theme(b)}"><div class="mobile-toc"><span>일기 ${b.id} · 기록 ${q.number}</span><button data-action="toc">목차 열기</button></div>${sidebar(b,i)}<div class="reader-main">${readingControls()}<div class="reader-head"><div><div class="eyebrow">DIARY ${String(b.id).padStart(2,'0')} / QUESTION ${e(q.number)}</div><h1>${e(q.title)}</h1><div class="meta">${e(q.type)}</div></div><div class="difficulty" title="난도 ${q.level}">${icon(q.level)}</div></div>${paper(q.pages,'기록 '+q.number)}${completed?savedAnswer(q):answerPanel(q)}${completed&&q.reveal.length?`<section class="reveal" id="reveal"><div class="reveal-head"><h2>해금된 다음 기록</h2><small>CONTINUED</small></div>${paper(q.reveal,'해금된 기록')}</section>`:''}${completed?`<section class="next-panel" id="nextPanel"><div><strong>${end?'일기장 열람 완료':next.bonus?'본편 완료 · 외전 열기':'다음 기록이 열렸습니다'}</strong><small>${end?'기록은 보관함에서 다시 읽을 수 있습니다.':next.bonus?'추가로 남겨진 기록이 있습니다.':'이어지는 일기를 확인하세요.'}</small></div><button class="button primary" ${end?'data-action="collection"':'data-chapter="'+(i+1)+'"'}>${end?'보관함':next.bonus?'외전 열기':'다음 기록'}</button></section>`:''}</div></div>`}
 function render(){scheduleCoverFit();formatCount();const path=location.hash;if(path==='#collection'){collectionPage();return}if(path==='#review'||path.startsWith('#review/')){if(!masterSession){route('#home');return}if(path==='#review'){reviewShelf();return}const r=path.match(/^#review\/(\d+)\/(\d+)$/);if(r&&E[r[1]]?.questions[Number(r[2])]){reviewQuestion(E[r[1]],Number(r[2]));return}route('#review');return}let m=path.match(/^#book\/(\d+)(?:\/(\d+))?$/);if(!m||!E[m[1]]){home();return}let b=E[m[1]],i=m[2]===undefined?-1:Number(m[2]);if(!isBookOpen(b)){route('#home');return}if(i<0){renderIntro(b);return}if(!b.questions[i]||!unlocked(b,i)){route('#book/'+b.id+'/'+firstOpen(b));return}renderQuestion(b,i)}
@@ -834,6 +931,7 @@ async function acceptLab(msg){const q=currentQuestion,review=isReviewing();if(!q
 function toggleLab(){let q=currentQuestion;if(!q||!A[q.id]?.lab)return;let host=$('#labHost');if(!host)return;labOpen=!labOpen;host.innerHTML=labOpen?`<div class="lab-panel"><div class="lab-top"><span>DIARY LAB · 현재 문제</span><button data-action="lab">닫기</button></div><iframe id="labFrame" title="현재 기록 실습 도구" srcdoc="${e(labSource(q.id))}" loading="lazy"></iframe></div>`:'';let launch=document.querySelector('.lab-launch [data-action=lab]');if(launch)launch.textContent=labOpen?'실습 도구 닫기':'실습 도구 열기';if(labOpen){host.scrollIntoView({behavior:'smooth',block:'start'});$('#labFrame')?.addEventListener('load',updatePenaltyUI,{once:true});}updatePenaltyUI()}
 document.addEventListener('click',async ev=>{
  const el=ev.target.closest('button');if(!el||el.disabled)return;
+ if(pickClick(el))return;
  if(el.id==='brand'||el.id==='homeNav'){route('#home');return}if(el.id==='shelfNav'){filter='all';route('#collection');return}if(el.id==='continueNav'){continueReading();return}if(el.id==='progressNav'){progress();return}if(el.id==='closeModal'){$('#modal').close();return}
  if(el.dataset.reading!==undefined){changeReadingSize(el.dataset.reading);return}
  if(el.dataset.reviewBook!==undefined){if(masterSession)route('#review/'+el.dataset.reviewBook+'/0');return}
@@ -854,7 +952,7 @@ document.addEventListener('click',async ev=>{
  }
 });
 document.addEventListener('input',ev=>{if(ev.target.closest('#answerForm')&&currentQuestion){recordDraft(currentQuestion,formValues(currentQuestion));feedback('')}});
-document.addEventListener('submit',async ev=>{if(ev.target.id==='gateForm'){ev.preventDefault();await unlockDiary(ev.target);return;}if(ev.target.id!=='answerForm')return;ev.preventDefault();const q=currentQuestion,review=isReviewing();if(!q||!canAttempt(q,review))return;const values=formValues(q);if(!values.length||values.some(v=>!String(v).trim()))return;await evaluateAttempt(q,review,()=>checkFields(q,values),values.map((v,i)=>A[q.id].fields[i].label+': '+v).join('\n'));});
+document.addEventListener('submit',async ev=>{if(ev.target.id==='gateForm'){ev.preventDefault();await unlockDiary(ev.target);return;}if(ev.target.id!=='answerForm')return;ev.preventDefault();const q=currentQuestion,review=isReviewing();if(!q||!canAttempt(q,review)||!pickerIsReady(q))return;const values=formValues(q);if(!values.length||values.some(v=>!String(v).trim()))return;await evaluateAttempt(q,review,()=>checkFields(q,values),values.map((v,i)=>A[q.id].fields[i].label+': '+v).join('\n'));});
 window.addEventListener('message',ev=>{if(ev.source!==$('#labFrame')?.contentWindow)return;if(ev.data?.type==='diary-lab-size'){let h=Number(ev.data.height);if(Number.isFinite(h)&&h>0)$('#labFrame').style.height=Math.max(580,Math.min(h+15,2200))+'px';updatePenaltyUI();return}if(ev.data?.type==='diary-lab-answer')acceptLab(ev.data)});
 window.addEventListener('hashchange',newRoute);window.addEventListener('resize',scheduleCoverFit);document.fonts?.ready.then(scheduleCoverFit);window.addEventListener('storage',ev=>{if(ev.key===penaltyKey)updatePenaltyUI()});setInterval(updatePenaltyUI,1000);
 $('#modal').addEventListener('click',ev=>{if(ev.target===$('#modal'))$('#modal').close()});
